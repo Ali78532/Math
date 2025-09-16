@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>تمارين رياضيات - مظلم</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0e1724;
+      --muted:#9aa4b2;
+      --accent:#FFFF99;
+      --num:#ffffff;
+      --key:#15202b;
+      --key-border:#26313b;
+      --key-text:#ffffff;
+      --success:#16a34a;
+      --danger:#ef4444;
+      --softDanger:#ffb4b4;
+      --resetColor:#555; /* طلبت اللون #555 لزر اعادة اللعبة */
+    }
+    html,body{height:100%;margin:0;font-family:Arial, "Noto Naskh Arabic", sans-serif;background:var(--bg);color:var(--num);direction:rtl}
+    .page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 12px;box-sizing:border-box}
+    .score{width:100%;max-width:480px;text-align:center;font-weight:900;font-size:24px;color:var(--num);margin-top:6px}
+    .card{width:100%;max-width:480px;background:linear-gradient(180deg,var(--panel),#0b1420);border-radius:12px;padding:16px 16px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px}
+    .question-row{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr}
+    .num{font-size:40px;font-weight:900;color:var(--num);min-width:56px;text-align:center}
+    .op{font-size:40px;font-weight:900;color:var(--accent);min-width:36px;text-align:center}
+    .equals{font-size:40px;font-weight:900;color:var(--accent);min-width:36px;text-align:center}
+    .answer-display{
+      min-width:72px;height:56px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);
+      display:flex;align-items:center;justify-content:center;font-weight:900;font-size:40px;color:var(--num);
+      background:transparent;padding:4px 8px;
+    }
+    .msg{min-height:44px;font-weight:800;text-align:center;color:var(--muted);white-space:pre-line;line-height:1.2}
+    .msg.error{color:var(--softDanger)}
+    .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;direction:ltr}
+    .key{
+      background:var(--key);
+      border:1px solid var(--key-border);
+      height:56px;
+      padding:0;
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      font-weight:900;
+      font-size:18px;
+      color:var(--key-text);
+      cursor:pointer;
+      user-select:none;
+      box-sizing:border-box;
+    }
+    .controls-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
+    .btn-check{padding:14px 22px;border-radius:12px;border:0;background:#1f9fff;color:#ffffff; font-weight:900;cursor:pointer;font-size:18px}
+    .btn-check:disabled{opacity:0.6;cursor:default}
+    .btn-reset{padding:12px 18px;border-radius:10px;border:0;background:var(--resetColor);color:white;font-weight:900;cursor:pointer}
+    .result-box{display:none;flex-direction:column;align-items:center;gap:10px}
+    .big-score{font-size:28px;font-weight:900;color:var(--num)}
+    .footer{width:100%;max-width:480px;text-align:center;padding:8px 0;color:var(--muted);font-weight:700}
+    @media (max-height:620px){
+      .card{padding:12px}
+      .num{font-size:34px}
+      .op,.equals{font-size:34px}
+      .answer-display{min-width:56px;height:48px;font-size:34px}
+      .key{height:48px;padding:0;font-size:16px}
+      .btn-check{padding:12px 18px;font-size:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="score" id="topScore">نقاطك 0</div>
+
+    <div class="card" id="card">
+      <div class="question-row" id="questionRow" aria-live="polite">
+        <div class="num" id="leftNum">—</div>
+        <div class="op" id="opSym">+</div>
+        <div class="num" id="rightNum">—</div>
+        <div class="equals" id="eqSym">=</div>
+        <div class="answer-display" id="answerDisplay" aria-label="حقل الإجابة" aria-readonly="true"></div>
+      </div>
+
+      <div class="msg" id="message" aria-live="assertive"></div>
+
+      <!-- لوحة الأرقام: الصف الأخير الآن: - 0 مسح -->
+      <div class="keypad" id="keypad" role="application" aria-label="لوحة الأرقام">
+        <div class="key" data-key="1">1</div>
+        <div class="key" data-key="2">2</div>
+        <div class="key" data-key="3">3</div>
+
+        <div class="key" data-key="4">4</div>
+        <div class="key" data-key="5">5</div>
+        <div class="key" data-key="6">6</div>
+
+        <div class="key" data-key="7">7</div>
+        <div class="key" data-key="8">8</div>
+        <div class="key" data-key="9">9</div>
+
+        <!-- swapped: minus, 0, clear -->
+        <div class="key" id="minusKey" data-key="minus">-</div>
+        <div class="key" data-key="0">0</div>
+        <div class="key" id="clearKey" data-key="clear">مسح</div>
+      </div>
+
+      <div class="controls-row" id="controlsRow">
+        <button class="btn-check" id="checkBtn">تحقق</button>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div class="big-score" id="bigScore">نقاطك 0</div>
+        <button class="btn-reset" id="resetBtn">اعادة اللعبة</button>
+      </div>
+    </div>
+
+    <div class="footer">اعداد الاستاذ علي حسين</div>
+  </div>
+
+  <script>
+    const topScore = document.getElementById('topScore');
+    const leftNum = document.getElementById('leftNum');
+    const rightNum = document.getElementById('rightNum');
+    const opSym = document.getElementById('opSym');
+    const eqSym = document.getElementById('eqSym');
+    const answerDisplay = document.getElementById('answerDisplay');
+    const message = document.getElementById('message');
+    const keypad = document.getElementById('keypad');
+    const checkBtn = document.getElementById('checkBtn');
+    const minusKey = document.getElementById('minusKey');
+    const clearKey = document.getElementById('clearKey');
+    const resultBox = document.getElementById('resultBox');
+    const bigScore = document.getElementById('bigScore');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let score = 0;
+    let current = null;
+    let inputVal = { sign: 1, digits: "" };
+
+    function randDigitSigned(){
+      const n = Math.floor(Math.random()*10);
+      const sign = Math.random() < 0.5 ? -1 : 1;
+      return sign * n;
+    }
+    function formatNumNoParens(n){
+      if (n < 0) return '-' + Math.abs(n);
+      return String(n);
+    }
+
+    // vibrate 50ms now
+    function doVibrate(){
+      if (navigator.vibrate){ try{ navigator.vibrate(50); }catch(e){} }
+    }
+
+    function newQuestion(){
+      inputVal = { sign: 1, digits: "" };
+      updateDisplay();
+      message.textContent = '';
+      // ensure message direction rtl (default neutral)
+      message.style.direction = 'rtl';
+      resultBox.style.display = 'none';
+      keypad.style.display = 'grid';
+      checkBtn.style.display = 'inline-block';
+      checkBtn.disabled = false;
+      keypad.style.pointerEvents = 'auto';
+      topScore.style.visibility = 'visible';
+
+      const ops = ['add','mul'];
+      const op = ops[Math.floor(Math.random()*ops.length)];
+      const a = randDigitSigned();
+      const b = randDigitSigned();
+      const correct = (op === 'add') ? (a + b) : (a * b);
+      current = { a, b, op, correct };
+
+      leftNum.setAttribute('dir','ltr');
+      rightNum.setAttribute('dir','ltr');
+
+      leftNum.textContent = formatNumNoParens(a);
+      rightNum.textContent = formatNumNoParens(b);
+      opSym.textContent = (op === 'add' ? '+' : '×');
+      eqSym.textContent = '=';
+    }
+
+    function updateDisplay(){
+      let txt = "";
+      if (inputVal.digits.length === 0){
+        txt = (inputVal.sign === -1) ? '-' : '';
+      } else {
+        txt = (inputVal.sign === -1 ? '-' : '') + inputVal.digits;
+      }
+      answerDisplay.textContent = txt;
+    }
+
+    keypad.addEventListener('click', function(e){
+      const k = e.target.closest('.key');
+      if (!k) return;
+      const key = k.dataset.key;
+      if (!key) return;
+      doVibrate();
+      if (checkBtn.disabled) return;
+      if (/^[0-9]$/.test(key)){
+        if (inputVal.digits.length >= 2) return;
+        if (inputVal.digits === "0") {
+          inputVal.digits = key;
+        } else {
+          inputVal.digits = inputVal.digits + key;
+        }
+        updateDisplay();
+      } else if (key === 'clear'){
+        inputVal = { sign: 1, digits: "" };
+        updateDisplay();
+        message.textContent = '';
+        if (keypad.style.display === 'none'){
+          keypad.style.display = 'grid';
+          resultBox.style.display = 'none';
+          checkBtn.style.display = 'inline-block';
+        }
+      } else if (key === 'minus'){
+        inputVal.sign = (inputVal.sign === 1) ? -1 : 1;
+        updateDisplay();
+      }
+    });
+
+    function getInputNumber(){
+      if (inputVal.digits.length === 0) return null;
+      const v = parseInt(inputVal.digits, 10);
+      if (isNaN(v)) return null;
+      return (inputVal.sign === -1) ? -Math.abs(v) : Math.abs(v);
+    }
+
+    checkBtn.addEventListener('click', function(){
+      if (checkBtn.disabled) return;
+      const val = getInputNumber();
+      if (val === null){
+        message.style.direction = 'rtl';
+        message.classList.remove('error');
+        message.textContent = 'اكتب الناتج أولاً.';
+        return;
+      }
+      if (!current) return;
+
+      const isNegativeZero = (parseInt(inputVal.digits || "0", 10) === 0) && (inputVal.sign === -1);
+
+      if (isNegativeZero){
+        keypad.style.display = 'none';
+        message.style.direction = 'rtl';
+        message.classList.add('error');
+        message.textContent = 'اجابتك خاطئة\nالاجابة الصحيحة هي ' + current.correct;
+        bigScore.textContent = 'نقاطك ' + score;
+        resultBox.style.display = 'flex';
+        checkBtn.style.display = 'none';
+        topScore.style.visibility = 'hidden';
+        return;
+      }
+
+      if (val === current.correct){
+        score += 1;
+        topScore.textContent = 'نقاطك ' + score;
+        message.style.direction = 'rtl';
+        message.classList.remove('error');
+        message.textContent = 'اجابتك صحيحة ✅';
+        // disable to prevent double counting
+        checkBtn.disabled = true;
+        keypad.style.pointerEvents = 'none';
+        setTimeout(newQuestion, 2000);
+      } else {
+        keypad.style.display = 'none';
+        message.style.direction = 'rtl';
+        message.classList.add('error');
+        message.textContent = 'اجابتك خاطئة\nالاجابة الصحيحة هي ' + current.correct;
+        bigScore.textContent = 'نقاطك ' + score;
+        resultBox.style.display = 'flex';
+        checkBtn.style.display = 'none';
+        topScore.style.visibility = 'hidden';
+      }
+    });
+
+    resetBtn.addEventListener('click', function(){
+      score = 0;
+      topScore.textContent = 'نقاطك ' + score;
+      topScore.style.visibility = 'visible';
+      message.textContent = '';
+      resultBox.style.display = 'none';
+      keypad.style.display = 'grid';
+      checkBtn.style.display = 'inline-block';
+      checkBtn.disabled = false;
+      keypad.style.pointerEvents = 'auto';
+      inputVal = { sign: 1, digits: "" };
+      updateDisplay();
+      newQuestion();
+      doVibrate();
+    });
+
+    newQuestion();
+    document.addEventListener('touchstart', ()=>{}, {passive:true});
+  </script>
+</body>
+</html>
