@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>تمارين رياضيات - مظلم</title>
+  <title>لعبة الرياضيات</title>
   <style>
     :root{
       --bg:#0b1220;
@@ -15,20 +15,19 @@
       --key-border:#26313b;
       --key-text:#ffffff;
       --success:#16a34a;
-      --danger:#ef4444;
-      --softDanger:#ffb4b4;
-      --resetColor:#555; /* طلبت اللون #555 لزر اعادة اللعبة */
+      --softDanger:#ff8888;
+      --resetColor:#1f9fff;
     }
     html,body{height:100%;margin:0;font-family:Arial, "Noto Naskh Arabic", sans-serif;background:var(--bg);color:var(--num);direction:rtl}
     .page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 12px;box-sizing:border-box}
     .score{width:100%;max-width:480px;text-align:center;font-weight:900;font-size:24px;color:var(--num);margin-top:6px}
-    .card{width:100%;max-width:480px;background:linear-gradient(180deg,var(--panel),#0b1420);border-radius:12px;padding:16px 16px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px}
+    .card{width:100%;max-width:480px;background:var(--panel);border-radius:12px;padding:16px 16px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px}
     .question-row{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr}
     .num{font-size:40px;font-weight:900;color:var(--num);min-width:56px;text-align:center}
     .op{font-size:40px;font-weight:900;color:var(--accent);min-width:36px;text-align:center}
     .equals{font-size:40px;font-weight:900;color:var(--accent);min-width:36px;text-align:center}
     .answer-display{
-      min-width:72px;height:56px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);
+      min-width:72px;height:56px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);
       display:flex;align-items:center;justify-content:center;font-weight:900;font-size:40px;color:var(--num);
       background:transparent;padding:4px 8px;
     }
@@ -52,9 +51,40 @@
       user-select:none;
       box-sizing:border-box;
     }
-    .controls-row{display:flex;gap:8px;justify-content:center;margin-top:8px}
-    .btn-check{padding:14px 22px;border-radius:12px;border:0;background:#1f9fff;color:#ffffff; font-weight:900;cursor:pointer;font-size:18px}
-    .btn-check:disabled{opacity:0.6;cursor:default}
+.controls-row{
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  margin-top:8px;
+  width:100%;
+  box-sizing:border-box;
+}
+
+/* يجعل زر التحقق بعرض مفتاح واحد من لوحة الأرقام */
+.btn-check{
+  width: calc((100% - 16px) / 3); /* نفس عرض مفتاح من لوحة 3 أعمدة مع فراغين 8px => مجموع الفراغات 16px */
+  height:56px;                     /* نفس ارتفاع الأزرار */
+  padding:0;
+  border-radius:10px;
+  border:0;
+  background:#1f9fff;
+  color:#ffffff;
+  font-weight:900;
+  cursor:pointer;
+  font-size:18px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* إذا لديك مراقبة للهواتف الصغيرة، عدّل داخل الـ media query أيضاً */
+@media (max-height:620px){
+  .btn-check{
+    width: calc((100% - 12px) / 3); /* تقلل الفجوات إذا تغيرت */
+    height:48px;
+    font-size:16px;
+  }
+}    .btn-check:disabled{opacity:0.6;cursor:default}
     .btn-reset{padding:12px 18px;border-radius:10px;border:0;background:var(--resetColor);color:white;font-weight:900;cursor:pointer}
     .result-box{display:none;flex-direction:column;align-items:center;gap:10px}
     .big-score{font-size:28px;font-weight:900;color:var(--num)}
@@ -245,7 +275,7 @@
         keypad.style.display = 'none';
         message.style.direction = 'rtl';
         message.classList.add('error');
-        message.textContent = 'اجابتك خاطئة\nالاجابة الصحيحة هي ' + current.correct;
+        message.textContent = 'الاجابة الصحيحة هي ' + current.correct;
         bigScore.textContent = 'نقاطك ' + score;
         resultBox.style.display = 'flex';
         checkBtn.style.display = 'none';
@@ -267,7 +297,7 @@
         keypad.style.display = 'none';
         message.style.direction = 'rtl';
         message.classList.add('error');
-        message.textContent = 'اجابتك خاطئة\nالاجابة الصحيحة هي ' + current.correct;
+        message.textContent = 'الاجابة الصحيحة هي ' + current.correct;
         bigScore.textContent = 'نقاطك ' + score;
         resultBox.style.display = 'flex';
         checkBtn.style.display = 'none';
