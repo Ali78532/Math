@@ -17,10 +17,13 @@
       --success:#16a34a;
       --softDanger:#ff8888;
       --resetColor:#1f9fff;
+      --rootsBtn:#ffcc33;
     }
     html,body{height:100%;margin:0;font-family:Arial, "Noto Naskh Arabic", sans-serif;background:var(--bg);color:var(--num);direction:rtl}
     .page{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px 12px;box-sizing:border-box}
-    .score{width:100%;max-width:480px;text-align:center;font-weight:900;font-size:24px;color:var(--num);margin-top:6px}
+    .top-row{width:100%;max-width:480px;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+    .score{font-weight:900;font-size:20px;color:var(--num)}
+    .roots-btn{padding:8px 12px;border-radius:10px;border:0;background:var(--rootsBtn);color:#000;font-weight:900;cursor:pointer}
     .card{width:100%;max-width:480px;background:var(--panel);border-radius:12px;padding:16px 16px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;gap:10px}
     .question-row{display:flex;align-items:center;justify-content:center;gap:10px;direction:ltr}
     .num{font-size:40px;font-weight:900;color:var(--num);min-width:56px;text-align:center}
@@ -62,8 +65,8 @@
 
 /* يجعل زر التحقق بعرض مفتاح واحد من لوحة الأرقام */
 .btn-check{
-  width: calc((100% - 16px) / 3); /* نفس عرض مفتاح من لوحة 3 أعمدة مع فراغين 8px => مجموع الفراغات 16px */
-  height:56px;                     /* نفس ارتفاع الأزرار */
+  width: calc((100% - 16px) / 3);
+  height:56px;
   padding:0;
   border-radius:10px;
   border:0;
@@ -77,14 +80,14 @@
   justify-content:center;
 }
 
-/* إذا لديك مراقبة للهواتف الصغيرة، عدّل داخل الـ media query أيضاً */
 @media (max-height:620px){
   .btn-check{
-    width: calc((100% - 12px) / 3); /* تقلل الفجوات إذا تغيرت */
+    width: calc((100% - 12px) / 3);
     height:48px;
     font-size:16px;
   }
-}    .btn-check:disabled{opacity:0.6;cursor:default}
+}
+    .btn-check:disabled{opacity:0.6;cursor:default}
     .btn-reset{padding:12px 18px;border-radius:10px;border:0;background:var(--resetColor);color:white;font-weight:900;cursor:pointer}
     .result-box{display:none;flex-direction:column;align-items:center;gap:10px}
     .big-score{font-size:28px;font-weight:900;color:var(--num)}
@@ -101,7 +104,10 @@
 </head>
 <body>
   <div class="page">
-    <div class="score" id="topScore">نقاطك 0</div>
+    <div class="top-row">
+      <div class="score" id="topScore">نقاطك 0</div>
+      <button class="roots-btn" id="rootsBtn">الجذور</button>
+    </div>
 
     <div class="card" id="card">
       <div class="question-row" id="questionRow" aria-live="polite">
@@ -114,7 +120,6 @@
 
       <div class="msg" id="message" aria-live="assertive"></div>
 
-      <!-- لوحة الأرقام: الصف الأخير الآن: - 0 مسح -->
       <div class="keypad" id="keypad" role="application" aria-label="لوحة الأرقام">
         <div class="key" data-key="1">1</div>
         <div class="key" data-key="2">2</div>
@@ -128,7 +133,6 @@
         <div class="key" data-key="8">8</div>
         <div class="key" data-key="9">9</div>
 
-        <!-- swapped: minus, 0, clear -->
         <div class="key" id="minusKey" data-key="minus">-</div>
         <div class="key" data-key="0">0</div>
         <div class="key" id="clearKey" data-key="clear">مسح</div>
@@ -162,10 +166,12 @@
     const resultBox = document.getElementById('resultBox');
     const bigScore = document.getElementById('bigScore');
     const resetBtn = document.getElementById('resetBtn');
+    const rootsBtn = document.getElementById('rootsBtn');
 
     let score = 0;
     let current = null;
     let inputVal = { sign: 1, digits: "" };
+    let modeRoots = false; // false = normal arithmetic, true = roots mode
 
     function randDigitSigned(){
       const n = Math.floor(Math.random()*10);
@@ -177,7 +183,6 @@
       return String(n);
     }
 
-    // vibrate 50ms now
     function doVibrate(){
       if (navigator.vibrate){ try{ navigator.vibrate(50); }catch(e){} }
     }
@@ -186,7 +191,6 @@
       inputVal = { sign: 1, digits: "" };
       updateDisplay();
       message.textContent = '';
-      // ensure message direction rtl (default neutral)
       message.style.direction = 'rtl';
       resultBox.style.display = 'none';
       keypad.style.display = 'grid';
@@ -195,20 +199,56 @@
       keypad.style.pointerEvents = 'auto';
       topScore.style.visibility = 'visible';
 
-      const ops = ['add','mul'];
-      const op = ops[Math.floor(Math.random()*ops.length)];
-      const a = randDigitSigned();
-      const b = randDigitSigned();
-      const correct = (op === 'add') ? (a + b) : (a * b);
-      current = { a, b, op, correct };
+      // reset ordering/display defaults
+      opSym.style.order = '';
+      leftNum.style.order = '';
+      rightNum.style.display = '';
+      opSym.style.display = '';
+      leftNum.style.display = '';
+      rightNum.textContent = '';
 
-      leftNum.setAttribute('dir','ltr');
-      rightNum.setAttribute('dir','ltr');
+      if (!modeRoots){
+        // normal arithmetic
+        const ops = ['add','mul'];
+        const op = ops[Math.floor(Math.random()*ops.length)];
+        const a = randDigitSigned();
+        const b = randDigitSigned();
+        const correct = (op === 'add') ? (a + b) : (a * b);
+        current = { type: 'arith', a, b, op, correct };
 
-      leftNum.textContent = formatNumNoParens(a);
-      rightNum.textContent = formatNumNoParens(b);
-      opSym.textContent = (op === 'add' ? '+' : '×');
-      eqSym.textContent = '=';
+        leftNum.setAttribute('dir','ltr');
+        rightNum.setAttribute('dir','ltr');
+
+        leftNum.textContent = formatNumNoParens(a);
+        rightNum.textContent = formatNumNoParens(b);
+        opSym.textContent = (op === 'add' ? '+' : '×');
+        eqSym.textContent = '=';
+      } else {
+        // roots mode: place op before number visually by changing order
+        opSym.style.order = -1;      // make operator appear first
+        leftNum.style.order = 0;
+        rightNum.style.display = 'none'; // hide right operand for root questions
+
+        const types = ['square','cube'];
+        const t = types[Math.floor(Math.random()*types.length)];
+        if (t === 'square'){
+          const n = Math.floor(Math.random()*20) + 1; // 1..20
+          const rad = n * n;
+          current = { type: 'root', rootType: 'square', n, rad, correct: n };
+          leftNum.setAttribute('dir','ltr');
+          leftNum.textContent = rad;
+          opSym.textContent = '√';
+          eqSym.textContent = '=';
+        } else {
+          const n = Math.floor(Math.random()*10) + 1; // 1..10
+          const rad = n * n * n;
+          current = { type: 'root', rootType: 'cube', n, rad, correct: n };
+          leftNum.setAttribute('dir','ltr');
+          leftNum.textContent = rad;
+          opSym.textContent = '∛';
+          eqSym.textContent = '=';
+        }
+      }
     }
 
     function updateDisplay(){
@@ -229,6 +269,7 @@
       doVibrate();
       if (checkBtn.disabled) return;
       if (/^[0-9]$/.test(key)){
+        // limit length: allow up to 2 digits (max root answer is 20)
         if (inputVal.digits.length >= 2) return;
         if (inputVal.digits === "0") {
           inputVal.digits = key;
@@ -289,10 +330,9 @@
         message.style.direction = 'rtl';
         message.classList.remove('error');
         message.textContent = 'اجابتك صحيحة ✅';
-        // disable to prevent double counting
         checkBtn.disabled = true;
         keypad.style.pointerEvents = 'none';
-        setTimeout(newQuestion, 2000);
+        setTimeout(newQuestion, 1200);
       } else {
         keypad.style.display = 'none';
         message.style.direction = 'rtl';
@@ -321,6 +361,25 @@
       doVibrate();
     });
 
+    rootsBtn.addEventListener('click', function(){
+      doVibrate();
+      modeRoots = !modeRoots;
+      // reset score when entering root mode as requested
+      score = 0;
+      topScore.textContent = 'نقاطك ' + score;
+      if (modeRoots){
+        // عرض النص المطلوب بدل "خروج الجذور"
+        rootsBtn.textContent = '+ ×';
+        message.textContent = 'وضع الجذور — أجب بجذر العدد (تربيعي أو تكعيبي)';
+      } else {
+        rootsBtn.textContent = 'الجذور';
+        message.textContent = '';
+      }
+      // generate new appropriate question immediately (newQuestion handles visual order)
+      newQuestion();
+    });
+
+    // start
     newQuestion();
     document.addEventListener('touchstart', ()=>{}, {passive:true});
   </script>
